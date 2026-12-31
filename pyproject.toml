@@ -1,0 +1,157 @@
+[project]
+name = "ingot-otel"
+version = "0.1.0"
+description = "OpenTelemetry for Ingots: the operations measured and traced."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Aliaksandr Karotki", email = "abkarotki@gmail.com"}]
+keywords = ["ingots", "opentelemetry", "metrics", "tracing", "observability"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: System :: Monitoring",
+    "Typing :: Typed",
+]
+dependencies = [
+    "ingots>=0.43.0,<0.44",
+    "opentelemetry-sdk>=1.46.2,<2",
+]
+
+# The exporters of OTLP, passed through: they change no code of the addon.
+[project.optional-dependencies]
+otlp-grpc = ["opentelemetry-exporter-otlp-proto-grpc>=1.46.2,<2"]
+otlp-http = ["opentelemetry-exporter-otlp-proto-http>=1.46.2,<2"]
+
+[project.urls]
+repository = "https://github.com/ak-ingots/ingot-otel"
+issues = "https://github.com/ak-ingots/ingot-otel/issues"
+changelog = "https://github.com/ak-ingots/ingot-otel/blob/main/CHANGELOG.md"
+ecosystem = "https://github.com/ak-ingots/ingots-libs"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ingot_otel"
+module-root = ""
+wheel-exclude = ["**/CLAUDE.md"]
+
+[tool.uv]
+required-version = ">=0.13.5"
+environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]
+
+[dependency-groups]
+dev = [
+    "black",
+    "coverage",
+    "flake8",
+    "flake8-class-attributes-order",
+    "flake8-pyproject",
+    "isort",
+    "mypy",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.46.2,<2",
+]
+changelog = ["towncrier"]
+
+[tool.black]
+line-length = 88
+
+[tool.isort]
+profile = "black"
+known_local_folder = ["tests"]
+
+[tool.flake8]
+exclude = [".git", ".venv"]
+max-line-length = 88
+extend-ignore = ["E203", "E701", "E704"]
+class_attributes_order = [
+    "nested_class",
+    "constant",
+    "field",
+    "static_method",
+    "protected_static_method",
+    "class_method",
+    "protected_class_method",
+    "__init__",
+    "property_method",
+    "protected_property_method",
+    "magic_method",
+    "method",
+    "protected_method",
+]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+enable_error_code = ["deprecated", "explicit-override"]
+
+[tool.towncrier]
+name = "ingot-otel"
+directory = "changelog.d"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## [{version}] - {project_date}"
+issue_format = "[#{issue}](https://github.com/ak-ingots/ingot-otel/issues/{issue})"
+underlines = ["", "", ""]
+wrap = false
+template = "changelog.d/_template.md"
+ignore = ["README.md", "_template.md"]
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deprecated"
+name = "Deprecated"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "security"
+name = "Security"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "misc"
+name = "Misc"
+showcontent = false
+
+[tool.coverage.run]
+branch = true
+source = ["ingot_otel"]
+
+[tool.coverage.report]
+fail_under = 99
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if t.TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
