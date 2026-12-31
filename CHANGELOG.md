@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
+## [0.2.0] - 2026-12-31
+### Added
+- Added `OTelCounterSlot` and `OTelHistogramSlot`: a unit declares its own
+  metrics, their attributes checked by mypy, and `OTelBucketsConfig`, the buckets
+  of a histogram as a config. `OTelBounded` takes a string or a number as an
+  attribute, its values promised to be few.
+
 ## [0.1.0] - 2026-12-31
 ### Added
 - Added `OTelOperation`: an operation tells attributes of its own, of values
