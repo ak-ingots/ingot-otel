@@ -2,10 +2,10 @@
 
 [OpenTelemetry](https://opentelemetry.io/) for
 [Ingots](https://github.com/ak-ingots/ingots): the operations of an
-application measured and traced.
+application measured and traced, the metrics of its units.
 
-**Status:** pre-alpha: the operations and the id of the trace in the logs;
-next, the metrics of units and the server of `/metrics` for Prometheus.
+**Status:** pre-alpha: the operations, the id of the trace in the logs and
+the metrics of units; next, the server of `/metrics` for Prometheus.
 
 <!-- Links must be absolute: this README also renders on PyPI. -->
 
@@ -117,8 +117,8 @@ An operation tells attributes of its own, to its span and to the point of its
 duration, beside those above: it inherits `OTelOperation`, alone or before
 the operation it extends, and gives them from its parameters. Their values
 are of few types, a `Literal`, a `StrEnum` or a `bool`, as a series is kept
-for each; a class that declares another one, or a key of the addon, fails
-when it is created. Its hook runs before the span, its time told nowhere:
+for each, or an `OTelBounded`, below; a class that declares another one, or a
+key of the addon, fails when it is created. Its hook runs before the span, its time told nowhere:
 read the parameters, no more. Its failing is a warning, and the operation
 runs. A refused run has none.
 
@@ -139,6 +139,53 @@ class PayOperation(
 `OTEL_CLASS` sets the class told as `ingots.operation.class`, for an
 operation that replaces another and keeps its dashboards. It is of the class
 setting it alone: one extending it is told by its own name.
+
+### Metrics of a unit
+
+A unit declares its own metrics, a counter or a histogram, by slots, `mt_`
+the prefix of their names:
+
+```python
+class ShopConfigs(OTelConfigs):
+    SHOP_PAYMENT_AMOUNT_BUCKETS = OTelBucketsConfig((1, 10, 100))
+
+
+class PaidOTelAttrs(t.TypedDict):
+    method: t.Literal["card", "cash"]
+
+
+class ShopUnit(Unit):
+    mt_paid = OTelCounterSlot("shop.payments", PaidOTelAttrs, unit="{payment}")
+    mt_amount = OTelHistogramSlot(
+        "shop.payment.amount", buckets=ShopConfigs.SHOP_PAYMENT_AMOUNT_BUCKETS
+    )
+
+
+# in the subscriber of the event of a payment, an operation of the unit
+self.parent.mt_paid.add(1, {"method": "card"})
+self.parent.mt_amount.record(parameters.amount)
+```
+
+- mypy checks the attributes of a dict written in the call: one kept in a
+  variable of a wider typed dict passes, its other keys told too. The types of
+  the values are held to few, as those of an operation, when the class is
+  created.
+- `OTelBounded[str]`, or of `int`, is your promise that the values are few where
+  a `Literal` cannot tell them, `"http.route": OTelBounded[str]`: the template
+  of a route, `/orders/{uid}`, never the path of a request, or a client makes
+  series at will. Nothing checks it.
+- `error.type` of the conventions is yours to tell here; that of an operation
+  is told by the addon.
+- The name is that of the metric, wherever the unit is placed: the values of
+  two units of one class are added up.
+- `buckets` are the bounds, `(1, 10, 100)`, or the config of them, as above:
+  the configs of the application join `ShopConfigs` then, else the metric is a
+  `TypeError`. An application declares the config again in its own configs, a
+  deployment sets it: `APP_SHOP_PAYMENT_AMOUNT_BUCKETS=10,100`.
+- A project without the unit of the addon, `otel`, gives a `TypeError` at the
+  first access to a metric. Before the project is configured nothing is told.
+- Count a change in a subscriber of its event, not in its transaction, which
+  may be rolled back.
 
 ### Configs
 

@@ -32,7 +32,7 @@ class OTelOperation[ParametersType, ResultType, AttrsType: Mapping[str, object]]
     def __init_subclass__(cls, **kwargs: t.Any) -> None:
         super().__init_subclass__(**kwargs)
         for attrs_cls in _iter_attrs_classes(cls):
-            check_attrs(cls.__qualname__, attrs_cls)
+            check_attrs(cls.__qualname__, attrs_cls, is_operation=True)
 
     @abc.abstractmethod
     def _get_otel_attrs(self, parameters: ParametersType) -> AttrsType:
