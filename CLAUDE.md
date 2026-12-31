@@ -15,12 +15,15 @@ A library (ADR 0003), Python >= 3.14, part of the
 ## Layout
 
 - `project.py`: `OTelProject`, with `OTelSettingsUnit` (`settings.py`, the
-  configs `OTEL_*`) and `OTelLoggingUnit` (`logging.py`, the logger
-  `ingot_otel`).
+  configs `OTEL_*`, and `OTelBucketsConfig`, the buckets of a histogram) and
+  `OTelLoggingUnit` (`logging.py`, the logger `ingot_otel`).
 - `operations/`: the unit of the operations with the runner of the addon,
   `runner.py`; `operation.py`, `OTelOperation`, the operation telling
   attributes of its own.
-- `attrs.py`: the check of the types of the attributes of a metric, shared by
+- `metrics.py`: the slots of the metrics of a unit, `mt_*`, and the instruments
+  they give.
+- `attrs.py`: the check of the types of the attributes of a metric and
+  `OTelBounded`, the promise that the values of one are few, shared by
   the operations and the metrics.
 - `otel/`: the unit of OpenTelemetry, the providers of the project.
 
