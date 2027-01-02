@@ -25,9 +25,12 @@ A library (ADR 0003), Python >= 3.14, part of the
 - `attrs.py`: the check of the types of the attributes of a metric and
   `OTelBounded`, the promise that the values of one are few, shared by
   the operations and the metrics.
-- `otel/`: the unit of OpenTelemetry, the providers of the project.
-- `contrib/otlp/`: the units sending by OTLP, `grpc.py` and `http.py`, each
-  under an extra of its own; the rest of the package never imports them.
+- `otel/`: the unit of OpenTelemetry, the providers of the project;
+  `exporters.py`, where the metrics and the traces go, a strategy each.
+- `contrib/`, each module under an extra of its own, never imported by the rest
+  of the package: `otlp/`, the exporters and the units sending by OTLP,
+  `grpc.py` and `http.py`; `prometheus.py`, the exporter keeping the metrics
+  for Prometheus and the server giving them.
 
 ## Commands
 

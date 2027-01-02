@@ -348,6 +348,10 @@ otlp-grpc = [
 otlp-http = [
     { name = "opentelemetry-exporter-otlp-proto-http" },
 ]
+prometheus = [
+    { name = "opentelemetry-exporter-prometheus" },
+    { name = "prometheus-client" },
+]
 
 [package.dev-dependencies]
 changelog = [
@@ -363,6 +367,8 @@ dev = [
     { name = "mypy" },
     { name = "opentelemetry-exporter-otlp-proto-grpc" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-exporter-prometheus" },
+    { name = "prometheus-client" },
 ]
 
 [package.metadata]
@@ -370,9 +376,11 @@ requires-dist = [
     { name = "ingots", specifier = ">=0.43.0,<0.44" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'otlp-grpc'", specifier = ">=1.46.2,<2" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otlp-http'", specifier = ">=1.46.2,<2" },
+    { name = "opentelemetry-exporter-prometheus", marker = "extra == 'prometheus'", specifier = ">=0.67b2,<1" },
     { name = "opentelemetry-sdk", specifier = ">=1.46.2,<2" },
+    { name = "prometheus-client", marker = "extra == 'prometheus'", specifier = ">=0.27,<1" },
 ]
-provides-extras = ["otlp-grpc", "otlp-http"]
+provides-extras = ["otlp-grpc", "otlp-http", "prometheus"]
 
 [package.metadata.requires-dev]
 changelog = [{ name = "towncrier" }]
@@ -386,6 +394,8 @@ dev = [
     { name = "mypy" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = ">=1.46.2,<2" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.46.2,<2" },
+    { name = "opentelemetry-exporter-prometheus", specifier = ">=0.67b2,<1" },
+    { name = "prometheus-client", specifier = ">=0.27,<1" },
 ]
 
 [[package]]
@@ -703,6 +713,20 @@ wheels = [
 ]
 
 [[package]]
+name = "opentelemetry-exporter-prometheus"
+version = "0.67b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-sdk" },
+    { name = "prometheus-client" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2d/ae/efadb5ce9905edb05d487f14d4d9d9fd1df324b2edd312edbdc6df126a53/opentelemetry_exporter_prometheus-0.67b2.tar.gz", hash = "sha256:b5b6b5468153320b14a3bd4a7c53b8f8d5c12efda58f6b767bf1ac95be302403", size = 18207, upload-time = "2026-12-17T10:11:23.474Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6b/e1/15ab18890d5a497a97f7a41c62622b530f26fe39fda00d44211151148329/opentelemetry_exporter_prometheus-0.67b2-py3-none-any.whl", hash = "sha256:9c5b0e220ee5ac9d76c8fe9da1628fe0a9f47211bc1b52b923f9497c2aade7e7", size = 13733, upload-time = "2026-12-17T10:11:05.838Z" },
+]
+
+[[package]]
 name = "opentelemetry-proto"
 version = "1.46.2"
 source = { registry = "https://pypi.org/simple" }
@@ -766,6 +790,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/b8/8d/c3b0840a40572d99481fdec63432d5c628be59b9757f1c94252c6196a8b6/platformdirs-4.16.0.tar.gz", hash = "sha256:95b650a05a7ff99a7b1dc618e19ae3fd4711431d0bd42fef3ece7d4014b6a2ef", size = 90767, upload-time = "2026-12-18T00:04:30.806Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f3/6a/0fa5bfa0587d7d9285b6d07bfbd1b27bd73cfd934119bd58998e77550c4d/platformdirs-4.16.0-py3-none-any.whl", hash = "sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18", size = 95660, upload-time = "2026-12-18T00:04:29.487Z" },
+]
+
+[[package]]
+name = "prometheus-client"
+version = "0.27.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/30/09679b96a81c4a2e908013d5a55fbbcfa053879bc7d921a79242a1fcefa0/prometheus_client-0.27.0.tar.gz", hash = "sha256:31d444c2b0ede36066a749b48b81cd7ef7f9243a0b3a8a13834f1dd51ffb78d0", size = 103828, upload-time = "2026-12-15T21:17:30.356Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/05/34/796475cef46aab6d8090366a4a1518d3c4c4c468eeb1623c080198499603/prometheus_client-0.27.0-py3-none-any.whl", hash = "sha256:1698cdc725dec6256cc9e7080217907ac8dd6cc7fa580eefd11af72c9db10b78", size = 68529, upload-time = "2026-12-15T21:17:29.414Z" },
 ]
 
 [[package]]

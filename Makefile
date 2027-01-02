@@ -7,7 +7,7 @@ SRC := ingot_otel tests
 
 PYTHONS ?= 3.14 3.15
 # The extras the tests need.
-EXTRAS ?= otlp-grpc,otlp-http
+EXTRAS ?= otlp-grpc,otlp-http,prometheus
 
 AGAINST ?= origin/main
 

@@ -5,7 +5,8 @@
 application measured and traced, the metrics of its units.
 
 **Status:** pre-alpha: the operations, the id of the trace in the logs, the
-metrics of units, all of it sent by OTLP.
+metrics of units, all of it sent by OTLP, the metrics of a server given to
+Prometheus.
 
 <!-- Links must be absolute: this README also renders on PyPI. -->
 
@@ -17,7 +18,8 @@ metrics of units, all of it sent by OTLP.
 uv add "ingot-otel[otlp-grpc]"
 ```
 
-The extras are the units sending by OTLP, `otlp-grpc` and `otlp-http`.
+The extras are the units sending by OTLP, `otlp-grpc` and `otlp-http`, and
+`prometheus`, the metrics given to it.
 
 ### Integrate
 
@@ -82,12 +84,48 @@ The unit sends to a collector at `OTEL_EXPORTER_OTLP_ENDPOINT`, by default
 address with none is taken for one with it. `OTelOtlpHttpUnit` of
 `ingot_otel.contrib.otlp.http` sends by HTTP, by default to
 `http://localhost:4318`; it adds `/v1/metrics` and `/v1/traces` to the address
-itself. For another exporter, a subclass of either, or of `OTelUnit`, which
-sends nothing, yields its own beside those of `super()` in
-`_iter_metric_readers` and `_iter_span_processors`.
+itself. Each has two slots, `metrics_exporter` and `traces_exporter`, replaced
+apart; those of `OTelUnit` send nothing. An exporter of your own extends
+`OTelMetricsExporter`, its readers by `_iter_readers`, or `OTelTracesExporter`,
+its processors by `_iter_processors`, both of `ingot_otel.otel`.
 
 With no collector, on the host of a developer, set `OTEL_SDK_DISABLED=true`:
 else a command may wait for it five seconds as it ends.
+
+### Metrics of a server, pulled by Prometheus
+
+A command pushes, as it ends before Prometheus comes. A server lives long, and
+Prometheus may ask it: another project, that of the server, inherits that of
+the commands and changes where the metrics go, the traces pushed still. The
+extra is `prometheus`:
+
+```python
+from ingot_otel.contrib.prometheus import OTelPrometheusExporter, OTelPrometheusServer
+
+
+class AppServerOTelUnit(OTelOtlpGrpcUnit):
+    metrics_exporter = Slot(OTelPrometheusExporter)
+
+
+class AppServerProject(AppProject):
+    otel = Slot(AppServerOTelUnit)
+    prometheus = Slot(OTelPrometheusServer)
+```
+
+`OTelPrometheusServer` is a component, run with the other servers by an entry
+of its own, `CommandRunner(AppServerProject)`:
+
+```sh
+python -m app.server components run-forever \
+    --component grpc.servers.default --component prometheus
+```
+
+It gives the metrics at `OTEL_EXPORTER_PROMETHEUS_HOST` and
+`OTEL_EXPORTER_PROMETHEUS_PORT`, by default `localhost:9464`, to whoever
+reaches it: in a container set the host `0.0.0.0` and keep the port inside the
+network. A web application may give them by a route, `/metrics`, with
+[ingot-starlette](https://github.com/ak-ingots/ingot-starlette). Of several
+workers each has its own metrics: run one in a container, and more containers.
 
 ### What is told
 
@@ -124,15 +162,19 @@ keeps the sum:
 
 ```yaml
 processors:
+  # one after another: of two that come at once the sum would drop one
+  queue_batch: { num_consumers: 1 }
   # the processes of an application are one series: the id of each goes
   resource:
     attributes: [{ key: service.instance.id, action: delete }]
-  # a point that comes late is older than the last one, and would be dropped
+  # the sum drops a point that starts before the first it has seen, the first
+  # one of a server after a command that ran meanwhile, or that ends before the
+  # last one: each is of now
   transform:
     metric_statements:
       - context: datapoint
         conditions: [metric.aggregation_temporality == AGGREGATION_TEMPORALITY_DELTA]
-        statements: ["set(time, Now())"]
+        statements: ["set(start_time, Now())", "set(time, Now())"]
   # longer than the longest pause between two runs, 5m by default
   delta_to_cumulative: { max_stale: 24h }
 exporters:
@@ -141,7 +183,7 @@ service:
   pipelines:
     metrics:
       receivers: [otlp]
-      processors: [resource, transform, delta_to_cumulative]
+      processors: [queue_batch, resource, transform, delta_to_cumulative]
       exporters: [prometheus]
 ```
 
@@ -153,8 +195,8 @@ service:
   take a pipeline of their own.
 - The metrics are of the application, not of each of its instances.
 - The sum is kept by one collector, from zero when it starts again.
-- Of many commands ending at the same moment one may be lost, 1 of 180 in a
-  trial.
+- Without the queue of one consumer, one in a hundred of the points sent at the
+  same moment is lost.
 
 ### Attributes of an operation
 

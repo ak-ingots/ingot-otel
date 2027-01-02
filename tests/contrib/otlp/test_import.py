@@ -59,11 +59,16 @@ class ImportTestCase(unittest.TestCase):
     def test_the_unit_of_opentelemetry_has_no_reader_nor_processor_still(
         self,
     ) -> None:
+        # the exporters imported, none put in a slot: a project's unit sends nothing
         code = (
-            f"import {GRPC_MODULE}, {HTTP_MODULE};"
-            "from ingot_otel import OTelUnit;"
-            "u = OTelUnit();"
-            "print(list(u._iter_metric_readers()), list(u._iter_span_processors()))"
+            f"import {GRPC_MODULE}, {HTTP_MODULE}\n"
+            "from ingots.puer import Slot\n"
+            "from ingot_otel import OTelProject, OTelUnit\n"
+            "class P(OTelProject):\n"
+            "    otel = Slot(OTelUnit)\n"
+            "project = P()\n"
+            "u = project.otel\n"
+            "print(list(u._iter_metric_readers()), list(u._iter_span_processors()))\n"
         )
 
         self.assertEqual(self.run_python("-c", code), "[] []")

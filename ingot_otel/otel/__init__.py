@@ -1,6 +1,6 @@
 """The unit of OpenTelemetry: the providers of the project."""
 
-__all__ = ("OTelUnit",)
+__all__ = ("OTelMetricsExporter", "OTelTracesExporter", "OTelUnit")
 
 import asyncio
 import contextlib
@@ -9,7 +9,7 @@ import threading
 import typing as t
 from collections.abc import Callable, Iterable
 
-from ingots.puer import Component, Unit
+from ingots.puer import Component, Slot, Unit
 from opentelemetry import metrics, trace
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import MetricReader
@@ -18,6 +18,7 @@ from opentelemetry.sdk.trace import SpanProcessor, TracerProvider
 from opentelemetry.semconv.attributes.service_attributes import SERVICE_NAME
 
 from ..constants import OPERATION_DURATION, SCOPE
+from .exporters import OTelMetricsExporter, OTelTracesExporter
 
 if t.TYPE_CHECKING:
     from ..project import OTelProject
@@ -36,14 +37,17 @@ class OTelUnit(Unit, Component):
     """
     Owns the providers of OpenTelemetry of the project, set as those of the
     process too, for the libraries on the API. A project tells its telemetry
-    by :attr:`tracer` and :attr:`meter`, the readers and the processors being
-    those of :meth:`_iter_metric_readers` and :meth:`_iter_span_processors`:
-    none by default. Shuts down last, so that what the others tell as they
-    shut down is exported.
+    by :attr:`tracer` and :attr:`meter`. Where the metrics and the traces go
+    is told by :attr:`metrics_exporter` and :attr:`traces_exporter`, each
+    replaced alone: nowhere by default. Shuts down last, so that what the
+    others tell as they shut down is exported.
     """
 
     SHUTDOWN_ORDER = 9
     SHUTDOWN_TIMEOUT: t.ClassVar[float] = 5.0
+
+    metrics_exporter = Slot(OTelMetricsExporter)
+    traces_exporter = Slot(OTelTracesExporter)
 
     project: "OTelProject"
     tracer: trace.Tracer
@@ -105,7 +109,7 @@ class OTelUnit(Unit, Component):
         return done
 
     def _iter_metric_readers(self) -> Iterable[MetricReader]:
-        yield from ()
+        yield from self.metrics_exporter._iter_readers()
 
     def _iter_span_processors(self) -> Iterable[SpanProcessor]:
-        yield from ()
+        yield from self.traces_exporter._iter_processors()
