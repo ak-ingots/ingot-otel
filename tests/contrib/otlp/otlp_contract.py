@@ -14,6 +14,7 @@ import unittest
 from collections.abc import Iterable
 from unittest import mock
 
+from ingots.puer import Slot
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader, MetricReader
 from opentelemetry.sdk.trace import SpanProcessor
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
@@ -21,7 +22,11 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
 
-from ingot_otel.otel import OTelUnit
+from ingot_otel.otel import (
+    OTelMetricsExporter,
+    OTelTracesExporter,
+    OTelUnit,
+)
 
 import tests
 from .otlp_fixtures import (
@@ -48,6 +53,8 @@ class OtlpContract(unittest.IsolatedAsyncioTestCase):
     kind: t.ClassVar[str]  # ``grpc`` or ``http``: the argument of the command
     unit_cls: t.ClassVar[type[OTelUnit]]
     receiver_cls: t.ClassVar[type[Receiver]]
+    metrics_exporter_cls: t.ClassVar[type[OTelMetricsExporter]]
+    traces_exporter_cls: t.ClassVar[type[OTelTracesExporter]]
 
     @t.override
     def setUp(self) -> None:
@@ -258,3 +265,56 @@ class OtlpContract(unittest.IsolatedAsyncioTestCase):
         # the timeout of the shutdown after the start of a process and its
         # work, a second for the noise of the host
         self.assertLess(took, baseline + OTelUnit.SHUTDOWN_TIMEOUT + 1.0)
+
+    async def test_a_subclass_replacing_the_metrics_exporter_alone_sends_the_spans(
+        self,
+    ) -> None:
+        class AppUnit(self.unit_cls):  # type: ignore[name-defined,misc]
+            metrics_exporter = Slot(OTelMetricsExporter)
+
+        with self.receiver_cls().serve() as receiver:
+            with mock.patch.dict(os.environ, {ENDPOINT: receiver.endpoint}):
+                await self.ping(AppUnit)
+
+            self.assertEqual(receiver.get_span_names(), ["shop.op_ping"])
+            self.assertEqual(receiver.metrics, [])
+
+    async def test_a_subclass_replacing_the_traces_exporter_alone_sends_the_metrics(
+        self,
+    ) -> None:
+        class AppUnit(self.unit_cls):  # type: ignore[name-defined,misc]
+            traces_exporter = Slot(OTelTracesExporter)
+
+        with self.receiver_cls().serve() as receiver:
+            with mock.patch.dict(os.environ, {ENDPOINT: receiver.endpoint}):
+                await self.ping(AppUnit)
+
+            self.assertEqual(len(receiver.get_points(DURATION)), 1)
+            self.assertEqual(receiver.traces, [])
+
+    async def test_exporters_of_an_application_extending_those_of_otlp_tell_both(
+        self,
+    ) -> None:
+        reader = InMemoryMetricReader()
+        exporter = InMemorySpanExporter()
+
+        metrics_base = self.metrics_exporter_cls
+        traces_base = self.traces_exporter_cls
+
+        class MetricsExporter(metrics_base):  # type: ignore[valid-type,misc]
+            @t.override
+            def _iter_readers(self) -> Iterable[MetricReader]:
+                yield from super()._iter_readers()
+                yield reader
+
+        class TracesExporter(traces_base):  # type: ignore[valid-type,misc]
+            @t.override
+            def _iter_processors(self) -> Iterable[SpanProcessor]:
+                yield from super()._iter_processors()
+                yield SimpleSpanProcessor(exporter)
+
+        class AppUnit(self.unit_cls):  # type: ignore[name-defined,misc]
+            metrics_exporter = Slot(MetricsExporter)
+            traces_exporter = Slot(TracesExporter)
+
+        await self.check_both_told(reader, exporter, AppUnit)

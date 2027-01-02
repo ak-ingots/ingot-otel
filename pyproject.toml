@@ -26,10 +26,15 @@ dependencies = [
     "opentelemetry-sdk>=1.46.2,<2",
 ]
 
-# Of ingot_otel.contrib.otlp, a module each.
+# Of ingot_otel.contrib, a module each.
 [project.optional-dependencies]
 otlp-grpc = ["opentelemetry-exporter-otlp-proto-grpc>=1.46.2,<2"]
 otlp-http = ["opentelemetry-exporter-otlp-proto-http>=1.46.2,<2"]
+# The exporter is a beta of the SDK's own release, 0.67b2 of 1.46.2.
+prometheus = [
+    "opentelemetry-exporter-prometheus>=0.67b2,<1",
+    "prometheus-client>=0.27,<1",
+]
 
 [project.urls]
 repository = "https://github.com/ak-ingots/ingot-otel"
@@ -61,6 +66,8 @@ dev = [
     "mypy",
     "opentelemetry-exporter-otlp-proto-grpc>=1.46.2,<2",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2,<2",
+    "opentelemetry-exporter-prometheus>=0.67b2,<1",
+    "prometheus-client>=0.27,<1",
 ]
 changelog = ["towncrier"]
 
