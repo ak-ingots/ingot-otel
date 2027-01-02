@@ -26,6 +26,8 @@ A library (ADR 0003), Python >= 3.14, part of the
   `OTelBounded`, the promise that the values of one are few, shared by
   the operations and the metrics.
 - `otel/`: the unit of OpenTelemetry, the providers of the project.
+- `contrib/otlp/`: the units sending by OTLP, `grpc.py` and `http.py`, each
+  under an extra of its own; the rest of the package never imports them.
 
 ## Commands
 

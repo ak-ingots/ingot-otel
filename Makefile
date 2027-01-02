@@ -6,8 +6,8 @@ SHELL := /bin/bash
 SRC := ingot_otel tests
 
 PYTHONS ?= 3.14 3.15
-# The extras the tests need, those of the README.
-EXTRAS ?= otlp-grpc
+# The extras the tests need.
+EXTRAS ?= otlp-grpc,otlp-http
 
 AGAINST ?= origin/main
 
