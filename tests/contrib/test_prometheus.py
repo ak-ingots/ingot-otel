@@ -212,7 +212,7 @@ class ServerTestCase(unittest.IsolatedAsyncioTestCase):
             await project.other
             await sell(project)
 
-        with patch_env(**{HOST: None, PORT: "0"}):
+        with patch_env(**{HOST: "127.0.0.1", PORT: "0"}):
             await run_project(BothProject, work)
         self.assertEqual(get_values(bodies[0], SOLD), [1.0])
 
