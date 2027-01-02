@@ -4,8 +4,8 @@
 [Ingots](https://github.com/ak-ingots/ingots): the operations of an
 application measured and traced, the metrics of its units.
 
-**Status:** pre-alpha: the operations, the id of the trace in the logs and
-the metrics of units; next, the server of `/metrics` for Prometheus.
+**Status:** pre-alpha: the operations, the id of the trace in the logs, the
+metrics of units, all of it sent by OTLP.
 
 <!-- Links must be absolute: this README also renders on PyPI. -->
 
@@ -17,7 +17,7 @@ the metrics of units; next, the server of `/metrics` for Prometheus.
 uv add "ingot-otel[otlp-grpc]"
 ```
 
-The extras are the exporters of OTLP, `otlp-grpc` and `otlp-http`.
+The extras are the units sending by OTLP, `otlp-grpc` and `otlp-http`.
 
 ### Integrate
 
@@ -27,18 +27,11 @@ OpenTelemetry tells where the telemetry goes:
 
 ```python
 # app/project.py
-import typing as t
-from collections.abc import Iterable
-
-from ingot_otel import OTelProject, OTelUnit
+from ingot_otel import OTelProject
+from ingot_otel.contrib.otlp.grpc import OTelOtlpGrpcUnit
 from ingot_otel.logging import OTelLoggingUnit
 from ingot_otel.settings import OTelConfigs, OTelSettingsUnit
 from ingots.puer import Slot
-from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
-from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk.metrics.export import MetricReader, PeriodicExportingMetricReader
-from opentelemetry.sdk.trace import SpanProcessor
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 
 class AppConfigs(OTelConfigs):
@@ -53,21 +46,11 @@ class AppLoggingUnit(OTelLoggingUnit):
     project: "AppProject"
 
 
-class AppOTelUnit(OTelUnit):
-    @t.override
-    def _iter_metric_readers(self) -> Iterable[MetricReader]:
-        yield PeriodicExportingMetricReader(OTLPMetricExporter())
-
-    @t.override
-    def _iter_span_processors(self) -> Iterable[SpanProcessor]:
-        yield BatchSpanProcessor(OTLPSpanExporter())
-
-
 class AppProject(OTelProject):
     env_configs_prefix = "APP"
     settings = Slot(AppSettingsUnit)
     logging = Slot(AppLoggingUnit)
-    otel = Slot(AppOTelUnit)
+    otel = Slot(OTelOtlpGrpcUnit)
 ```
 
 With other addons, their classes join the same bases:
@@ -94,6 +77,18 @@ sys.exit(CommandRunner(AppProject).run())
 uv run python -m app settings list    # the configs, OTEL_* among them
 ```
 
+The unit sends to a collector at `OTEL_EXPORTER_OTLP_ENDPOINT`, by default
+`http://localhost:4317`. The scheme is needed: `http://` is without TLS, an
+address with none is taken for one with it. `OTelOtlpHttpUnit` of
+`ingot_otel.contrib.otlp.http` sends by HTTP, by default to
+`http://localhost:4318`; it adds `/v1/metrics` and `/v1/traces` to the address
+itself. For another exporter, a subclass of either, or of `OTelUnit`, which
+sends nothing, yields its own beside those of `super()` in
+`_iter_metric_readers` and `_iter_span_processors`.
+
+With no collector, on the host of a developer, set `OTEL_SDK_DISABLED=true`:
+else a command may wait for it five seconds as it ends.
+
 ### What is told
 
 Every operation, alone or in a group, is told by a span and a point of the
@@ -110,6 +105,56 @@ histogram `ingots.operation.duration`, in seconds:
 The log records of a run hold its `trace_id`. With no reader and no
 processor, the default, nothing is sent. A project shutting down waits for
 the last export five seconds at most.
+
+### Metrics of the commands
+
+A command of the command line sends what it has as it ends, as a server does;
+nothing is declared for it. But each process counts from zero, under an id of
+its own: thirty runs of a command are thirty series of one point, and
+`increase` of Prometheus is 0. To add them up, every process of the application,
+servers too, sends what it counted since the last time:
+
+```sh
+OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
+```
+
+and the collector, one with the processors of
+[contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib),
+keeps the sum:
+
+```yaml
+processors:
+  # the processes of an application are one series: the id of each goes
+  resource:
+    attributes: [{ key: service.instance.id, action: delete }]
+  # a point that comes late is older than the last one, and would be dropped
+  transform:
+    metric_statements:
+      - context: datapoint
+        conditions: [metric.aggregation_temporality == AGGREGATION_TEMPORALITY_DELTA]
+        statements: ["set(time, Now())"]
+  # longer than the longest pause between two runs, 5m by default
+  delta_to_cumulative: { max_stale: 24h }
+exporters:
+  prometheus: { endpoint: "0.0.0.0:9464", metric_expiration: 24h }
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [resource, transform, delta_to_cumulative]
+      exporters: [prometheus]
+```
+
+- Both times, `max_stale` and `metric_expiration`, are longer than the longest
+  pause between two runs: after it the sum starts from zero, and a command run
+  more rarely is 1 each time.
+- This pipeline is for processes sending deltas alone. Those that do not, the
+  variable forgotten or another application, overwrite each other in it: they
+  take a pipeline of their own.
+- The metrics are of the application, not of each of its instances.
+- The sum is kept by one collector, from zero when it starts again.
+- Of many commands ending at the same moment one may be lost, 1 of 180 in a
+  trial.
 
 ### Attributes of an operation
 

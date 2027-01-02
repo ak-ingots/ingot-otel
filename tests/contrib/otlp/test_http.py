@@ -1,0 +1,12 @@
+"""The unit of OTLP by HTTP."""
+
+from ingot_otel.contrib.otlp.http import OTelOtlpHttpUnit
+
+from . import otlp_contract
+from .otlp_fixtures import HttpReceiver
+
+
+class HttpUnitTestCase(otlp_contract.OtlpContract):
+    kind = "http"
+    unit_cls = OTelOtlpHttpUnit
+    receiver_cls = HttpReceiver

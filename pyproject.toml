@@ -26,7 +26,7 @@ dependencies = [
     "opentelemetry-sdk>=1.46.2,<2",
 ]
 
-# The exporters of OTLP, passed through: they change no code of the addon.
+# Of ingot_otel.contrib.otlp, a module each.
 [project.optional-dependencies]
 otlp-grpc = ["opentelemetry-exporter-otlp-proto-grpc>=1.46.2,<2"]
 otlp-http = ["opentelemetry-exporter-otlp-proto-http>=1.46.2,<2"]
@@ -60,6 +60,7 @@ dev = [
     "isort",
     "mypy",
     "opentelemetry-exporter-otlp-proto-grpc>=1.46.2,<2",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2,<2",
 ]
 changelog = ["towncrier"]
 

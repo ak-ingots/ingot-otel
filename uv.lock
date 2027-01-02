@@ -362,6 +362,7 @@ dev = [
     { name = "isort" },
     { name = "mypy" },
     { name = "opentelemetry-exporter-otlp-proto-grpc" },
+    { name = "opentelemetry-exporter-otlp-proto-http" },
 ]
 
 [package.metadata]
@@ -384,6 +385,7 @@ dev = [
     { name = "isort" },
     { name = "mypy" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = ">=1.46.2,<2" },
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.46.2,<2" },
 ]
 
 [[package]]
