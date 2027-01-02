@@ -1,6 +1,6 @@
 [project]
 name = "ingot-otel"
-version = "0.2.0"
+version = "0.3.0"
 description = "OpenTelemetry for Ingots: the operations measured and traced, the metrics of units."
 readme = "README.md"
 requires-python = ">=3.14"
